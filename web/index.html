@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgentFlow-MCP – Multi-Agent Workflow & HITL Control Plane</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">AF</div>
+        <div>
+          <h1>AgentFlow<span>-MCP</span></h1>
+          <p>Orchestrator + HITL Engine</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="control-plane">Workflow Control Plane</button>
+        <button class="nav-btn" data-tab="hitl-queue">
+          HITL Approval Queue <span id="nav-pending-pill" class="pill-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="mcp-registry">MCP Tools &amp; Resources</button>
+        <button class="nav-btn" data-tab="incidents-db">Operational Incidents</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mcp-status">
+          <span class="dot-live"></span>
+          <span>MCP JSON-RPC 2.0 Active</span>
+        </div>
+        <div class="meta-line">State-Graph Engine v1.0</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2>Multi-Agent Orchestration Control Plane</h2>
+          <p class="subtitle">Stateful DAG execution with Model Context Protocol tools &amp; Human-in-the-Loop safety gates</p>
+        </div>
+        <button id="btn-refresh" class="btn-outline">Refresh State</button>
+      </header>
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">TOTAL WORKFLOWS</span>
+          <strong id="kpi-total" class="kpi-val">0</strong>
+        </div>
+        <div class="kpi-card highlight-amber">
+          <span class="kpi-label">PENDING HITL GATES</span>
+          <strong id="kpi-pending" class="kpi-val text-amber">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">COMPLETED RUNS</span>
+          <strong id="kpi-completed" class="kpi-val text-green">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">MCP TOOLS REGISTERED</span>
+          <strong id="kpi-tools" class="kpi-val text-cyan">0</strong>
+        </div>
+      </section>
+
+      <!-- TAB 1: Control Plane -->
+      <section id="tab-control-plane" class="tab-panel active">
+        <!-- Launcher -->
+        <div class="card launcher-card">
+          <div class="card-head">
+            <h3>Launch Multi-Agent Workflow</h3>
+            <div class="preset-group">
+              <span class="muted">Presets:</span>
+              <button class="btn-chip" data-goal="Investigate checkout-api 504 timeouts for INC-1042 and execute remediation">Checkout 504 (INC-1042)</button>
+              <button class="btn-chip" data-goal="Investigate auth-gateway JWT latency spike for INC-1041 and resolve">Auth Latency (INC-1041)</button>
+            </div>
+          </div>
+          <form id="launch-form" class="launch-form">
+            <input id="goal-input" type="text" placeholder="Describe the engineering / SRE workflow goal..." required>
+            <button type="submit" class="btn-primary">Run State Graph</button>
+          </form>
+        </div>
+
+        <!-- Split Workspace: Runs List + Active Inspector -->
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Workflow Runs</h3>
+            </div>
+            <div id="workflows-list" class="run-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 id="inspector-title">Select or Launch a Workflow</h3>
+              <span id="inspector-status" class="status-badge">IDLE</span>
+            </div>
+
+            <!-- Visual State Graph Strip -->
+            <div class="graph-strip" id="graph-strip">
+              <div class="graph-node" data-node="triage">1. TriageAgent</div>
+              <div class="arrow">→</div>
+              <div class="graph-node" data-node="diagnose">2. DiagnosticAgent</div>
+              <div class="arrow">→</div>
+              <div class="graph-node" data-node="remediate">3. RemediationAgent</div>
+              <div class="arrow">→</div>
+              <div class="graph-node" data-node="close_incident">4. AuditCloser</div>
+              <div class="arrow">→</div>
+              <div class="graph-node" data-node="__END__">END</div>
+            </div>
+
+            <!-- Active HITL Gate Box -->
+            <div id="hitl-gate-box" class="hitl-box hidden"></div>
+
+            <!-- Diagnosis / State Snapshot -->
+            <div id="state-preview" class="state-box">
+              <p class="muted">Execution state and agent reasoning trace will appear here.</p>
+            </div>
+
+            <!-- Trace Timeline -->
+            <h4 class="trace-heading">Execution Observability Trace</h4>
+            <div id="trace-timeline" class="trace-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: HITL Approval Queue -->
+      <section id="tab-hitl-queue" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Human-in-the-Loop (HITL) Checkpoints</h3>
+          </div>
+          <div id="all-checkpoints-list" class="checkpoint-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MCP Registry -->
+      <section id="tab-mcp-registry" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Discovered MCP Tools &amp; Risk Policy Annotations</h3>
+          </div>
+          <div id="mcp-tools-list" class="tools-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Operational Incidents -->
+      <section id="tab-incidents-db" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Live Operational Incidents (SQLite Backend)</h3>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>SERVICE</th>
+                <th>SEVERITY</th>
+                <th>STATUS</th>
+                <th>SUMMARY</th>
+                <th>RESOLUTION NOTES</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

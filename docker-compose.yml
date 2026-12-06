@@ -1,0 +1,16 @@
+services:
+  agentflow:
+    build: .
+    container_name: agentflow-mcp
+    ports:
+      - "8090:8090"
+    environment:
+      - AGENTFLOW_HOST=0.0.0.0
+      - AGENTFLOW_PORT=8090
+      # Optional: provide OPENAI_API_KEY to enable live LLM synthesis instead of heuristic mode
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - agentflow_data:/app/data
+
+volumes:
+  agentflow_data:
